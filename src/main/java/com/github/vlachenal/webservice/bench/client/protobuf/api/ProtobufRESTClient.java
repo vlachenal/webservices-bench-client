@@ -135,9 +135,9 @@ public class ProtobufRESTClient extends AbstractClientTestSuite<Customer.Builder
       call.setClientEnd(System.nanoTime());
     }
     if(res != null) {
-      if(res.getStatusCode() != HttpStatus.CREATED) {
+      if(!res.getStatusCode().isSameCodeAs(HttpStatus.CREATED)) {
         call.setOk(false);
-        call.setErrMsg("<" + res.getStatusCodeValue() + "> " + res.getBody());
+        call.setErrMsg("<" + res.getStatusCode().value() + "> " + res.getBody());
       } else {
         call.setOk(true);
         customer.setId(res.getBody());
@@ -173,9 +173,9 @@ public class ProtobufRESTClient extends AbstractClientTestSuite<Customer.Builder
       call.setClientEnd(System.nanoTime());
     }
     if(res != null) {
-      if(res.getStatusCode() != HttpStatus.OK) {
+      if(!res.getStatusCode().isSameCodeAs(HttpStatus.OK)) {
         call.setOk(false);
-        call.setErrMsg("<" + res.getStatusCodeValue() + "> " + res.getBody());
+        call.setErrMsg("<" + res.getStatusCode().value() + "> " + res.getBody());
       } else {
         call.setOk(true);
         customers = res.getBody().getCustomersList();
@@ -214,9 +214,9 @@ public class ProtobufRESTClient extends AbstractClientTestSuite<Customer.Builder
       call.setClientEnd(System.nanoTime());
     }
     if(res != null) {
-      if(res.getStatusCode() != HttpStatus.OK) {
+      if(!res.getStatusCode().isSameCodeAs(HttpStatus.OK)) {
         call.setOk(false);
-        call.setErrMsg("<" + res.getStatusCodeValue() + "> " + res.getBody());
+        call.setErrMsg("<" + res.getStatusCode().value() + "> " + res.getBody());
       } else {
         call.setOk(true);
         cust = res.getBody();

@@ -121,7 +121,7 @@ public class RESTfulClient extends AbstractClientTestSuite<Customer,ClientCall> 
     try {
       final RequestEntity<Customer> req = RequestEntity.post(serviceUri)
           .accept(MediaType.TEXT_PLAIN)
-          .contentType(MediaType.APPLICATION_JSON_UTF8)
+          .contentType(MediaType.APPLICATION_JSON)
           .header("request_seq", Integer.toString(requestSeq))
           .header("mapper", mapper.toUpperCase())
           .body(customer);
@@ -133,9 +133,9 @@ public class RESTfulClient extends AbstractClientTestSuite<Customer,ClientCall> 
       call.setClientEnd(System.nanoTime());
     }
     if(res != null) {
-      if(res.getStatusCode() != HttpStatus.CREATED) {
+      if(!res.getStatusCode().isSameCodeAs(HttpStatus.CREATED)) {
         call.setOk(false);
-        call.setErrMsg("<" + res.getStatusCodeValue() + "> " + res.getBody());
+        call.setErrMsg("<" + res.getStatusCode().value() + "> " + res.getBody());
       } else {
         call.setOk(true);
         customer.setId(res.getBody());
@@ -159,7 +159,7 @@ public class RESTfulClient extends AbstractClientTestSuite<Customer,ClientCall> 
     call.setClientStart(System.nanoTime());
     try {
       final RequestEntity<Void> req = RequestEntity.get(serviceUri)
-          .accept(MediaType.APPLICATION_JSON_UTF8)
+          .accept(MediaType.APPLICATION_JSON)
           .header("request_seq", Integer.toString(requestSeq))
           .header("mapper", mapper.toUpperCase())
           .build();
@@ -171,9 +171,9 @@ public class RESTfulClient extends AbstractClientTestSuite<Customer,ClientCall> 
       call.setClientEnd(System.nanoTime());
     }
     if(res != null) {
-      if(res.getStatusCode() != HttpStatus.OK) {
+      if(!res.getStatusCode().isSameCodeAs(HttpStatus.OK)) {
         call.setOk(false);
-        call.setErrMsg("<" + res.getStatusCodeValue() + "> " + res.getBody());
+        call.setErrMsg("<" + res.getStatusCode().value() + "> " + res.getBody());
       } else {
         call.setOk(true);
         customers = res.getBody();
@@ -200,7 +200,7 @@ public class RESTfulClient extends AbstractClientTestSuite<Customer,ClientCall> 
     call.setClientStart(System.nanoTime());
     try {
       final RequestEntity<Void> req = RequestEntity.get(detailsTemplate.expand(customer.getId()))
-          .accept(MediaType.APPLICATION_JSON_UTF8)
+          .accept(MediaType.APPLICATION_JSON)
           .header("request_seq", Integer.toString(requestSeq))
           .header("mapper", mapper.toUpperCase())
           .build();
@@ -212,9 +212,9 @@ public class RESTfulClient extends AbstractClientTestSuite<Customer,ClientCall> 
       call.setClientEnd(System.nanoTime());
     }
     if(res != null) {
-      if(res.getStatusCode() != HttpStatus.OK) {
+      if(!res.getStatusCode().isSameCodeAs(HttpStatus.OK)) {
         call.setOk(false);
-        call.setErrMsg("<" + res.getStatusCodeValue() + "> " + res.getBody());
+        call.setErrMsg("<" + res.getStatusCode().value() + "> " + res.getBody());
       } else {
         call.setOk(true);
         cust = res.getBody();

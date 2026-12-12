@@ -1,7 +1,8 @@
 package com.github.vlachenal.webservice.bench.client;
 
-import org.apache.http.impl.client.HttpClientBuilder;
-import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.apache.hc.client5.http.impl.classic.HttpClientBuilder;
+import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
+import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.client.ClientHttpRequestFactory;
@@ -35,8 +36,10 @@ public class RestTemplateConfiguration {
    */
   public ClientHttpRequestFactory clientHttpFactory() {
     return new HttpComponentsClientHttpRequestFactory(HttpClientBuilder.create()
-                                                      .setMaxConnPerRoute(20)
-                                                      .setMaxConnTotal(200)
+                                                      .setConnectionManager(PoolingHttpClientConnectionManagerBuilder.create()
+                                                                            .setMaxConnPerRoute(20)
+                                                                            .setMaxConnTotal(200)
+                                                                            .build())
                                                       .build());
   }
 

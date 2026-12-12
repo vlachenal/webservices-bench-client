@@ -12,6 +12,9 @@ import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 import org.apache.thrift.TException;
 import org.apache.thrift.protocol.TCompactProtocol;
 import org.apache.thrift.transport.THttpClient;
+import org.apache.thrift.transport.TTransport;
+import org.apache.thrift.transport.TTransportException;
+import org.apache.thrift.transport.TTransportFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -65,6 +68,24 @@ public class ThriftClientTestSuite extends AbstractClientTestSuite<Customer, Cli
 
   // Methods +
   /**
+   * Build HTTP transport factory.<br>
+   * {@link THttpClient.Factory} cannot be used without an underlying transport
+   * since Thrift 0.14 (it reads its configuration).
+   *
+   * @param url the server URL
+   *
+   * @return the transport factory
+   */
+  private static TTransportFactory httpTransportFactory(final String url) {
+    return new TTransportFactory() {
+      @Override
+      public TTransport getTransport(final TTransport trans) throws TTransportException {
+        return new THttpClient(url);
+      }
+    };
+  }
+
+  /**
    * Realease client
    *
    * @param client the client to release
@@ -93,7 +114,7 @@ public class ThriftClientTestSuite extends AbstractClientTestSuite<Customer, Cli
   public void initializeTestSuite() {
     customers = data.getThriftData();
     final String url = "http://" + host + ':' + port + baseUrl + CUST_ENDPOINT;
-    final TServiceClientPooledFactory<CustomerService.Client> clientFactory = new TServiceClientPooledFactory<>(new CustomerService.Client.Factory(), new TCompactProtocol.Factory(), new THttpClient.Factory(url));
+    final TServiceClientPooledFactory<CustomerService.Client> clientFactory = new TServiceClientPooledFactory<>(new CustomerService.Client.Factory(), new TCompactProtocol.Factory(), httpTransportFactory(url));
     final GenericObjectPoolConfig<CustomerService.Client> config = new GenericObjectPoolConfig<>();
     config.setMaxTotal(nbThread);
     config.setMaxIdle(nbThread);
@@ -231,7 +252,7 @@ public class ThriftClientTestSuite extends AbstractClientTestSuite<Customer, Cli
     }
     // Gather test suite informations -
     final String url = "http://" + host + ':' + port + baseUrl + "/thrift/statistics";
-    final TServiceClientPooledFactory<StatsService.Client> clientFactory = new TServiceClientPooledFactory<>(new StatsService.Client.Factory(), new TCompactProtocol.Factory(), new THttpClient.Factory(url));
+    final TServiceClientPooledFactory<StatsService.Client> clientFactory = new TServiceClientPooledFactory<>(new StatsService.Client.Factory(), new TCompactProtocol.Factory(), httpTransportFactory(url));
     final GenericObjectPoolConfig<StatsService.Client> config = new GenericObjectPoolConfig<>();
     config.setMaxTotal(1);
     config.setMaxIdle(1);

@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.github.vlachenal.webservice.bench.client.rest.api.model.Customer;
 import com.github.vlachenal.webservice.bench.client.rest.api.model.Phone;
 import com.github.vlachenal.webservice.bench.thrift.api.Address;

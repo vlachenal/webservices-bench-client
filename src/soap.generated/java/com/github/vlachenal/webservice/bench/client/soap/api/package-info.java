@@ -5,5 +5,5 @@
 // Généré le : 2018.09.19 à 12:42:37 PM CEST 
 //
 
-@javax.xml.bind.annotation.XmlSchema(namespace = "http://github.com/vlachenal/webservices-bench", elementFormDefault = javax.xml.bind.annotation.XmlNsForm.QUALIFIED)
+@jakarta.xml.bind.annotation.XmlSchema(namespace = "http://github.com/vlachenal/webservices-bench", elementFormDefault = jakarta.xml.bind.annotation.XmlNsForm.QUALIFIED)
 package com.github.vlachenal.webservice.bench.client.soap.api;

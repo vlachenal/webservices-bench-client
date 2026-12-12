@@ -6,21 +6,19 @@
  */
 package com.github.vlachenal.webservice.bench.client.thrift.api;
 
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 import java.util.ArrayList;
 
-import org.junit.Before;
-import org.junit.Test;
-import org.junit.runner.RunWith;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.junit4.SpringRunner;
 
 import com.github.vlachenal.webservice.bench.client.ApplicationTest;
 import com.github.vlachenal.webservice.bench.client.DataSet;
@@ -35,7 +33,6 @@ import com.github.vlachenal.webservice.bench.thrift.api.Customer;
  * @author Vincent Lachenal
  */
 @SpringBootTest(classes=ApplicationTest.class)
-@RunWith(SpringRunner.class)
 @ActiveProfiles(ApplicationProfiles.TEST)
 public class ThriftClientTest {
 
@@ -53,7 +50,7 @@ public class ThriftClientTest {
   /**
    * Before tests
    */
-  @Before
+  @BeforeEach
   public void before() {
     client.setMapper("manual");
     client.setCustomers(new ArrayList<>());

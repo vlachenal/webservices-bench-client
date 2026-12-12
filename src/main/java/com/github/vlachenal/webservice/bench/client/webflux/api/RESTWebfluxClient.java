@@ -11,6 +11,7 @@ import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,6 +30,7 @@ import com.github.vlachenal.webservice.bench.client.rest.api.model.Mapper;
 import com.github.vlachenal.webservice.bench.client.rest.api.model.TestSuite;
 
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 
 
 /**
@@ -93,7 +95,7 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
     final Lock lock = new ReentrantLock();
     final Condition cond = lock.newCondition();
     lock.lock();
-    client.mutate().build().delete().exchange().doOnError(e -> {
+    client.mutate().build().delete().retrieve().toBodilessEntity().doOnError(e -> {
       LOG.error("Error while deleting customers: " + e.getMessage(), e);
     }).doFinally(t -> {
       lock.lock();
@@ -129,9 +131,11 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
    * @param flux is a {@code Flux} or not
    * @param call the client call
    * @param cond the lock to unlock
+   *
+   * @return the response body processing
    */
-  private <T> void manageResponse(final ClientResponse res, final Class<T> clazz, final Consumer<T> onSuccess, final boolean flux, final ClientCall call, final Lock lock, final Condition cond) {
-    manageResponse(res, clazz, HttpStatus.OK, onSuccess, flux, call, lock, cond);
+  private <T> Mono<Void> manageResponse(final ClientResponse res, final Class<T> clazz, final Consumer<T> onSuccess, final boolean flux, final ClientCall call, final Lock lock, final Condition cond) {
+    return manageResponse(res, clazz, HttpStatus.OK, onSuccess, flux, call, lock, cond);
   }
 
   /**
@@ -144,12 +148,14 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
    * @param flux is a {@code Flux} or not
    * @param call the client call
    * @param cond the lock to unlock
+   *
+   * @return the response body processing
    */
-  private <T> void manageResponse(final ClientResponse res, final Class<T> clazz, final HttpStatus expStatus, final Consumer<T> onSuccess, final boolean flux, final ClientCall call, final Lock lock, final Condition cond) {
+  private <T> Mono<Void> manageResponse(final ClientResponse res, final Class<T> clazz, final HttpStatus expStatus, final Consumer<T> onSuccess, final boolean flux, final ClientCall call, final Lock lock, final Condition cond) {
     lock.lock();
-    if(res.statusCode() == expStatus) {
+    if(res.statusCode().isSameCodeAs(expStatus)) {
       if(flux) {
-        res.bodyToFlux(clazz).doOnNext(onSuccess::accept)
+        return res.bodyToFlux(clazz).doOnNext(onSuccess::accept)
         .doOnError(e -> {
           call.setOk(false);
           call.setErrMsg(e.getMessage());
@@ -157,10 +163,10 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
           call.setClientEnd(System.nanoTime());
           cond.signal();
           lock.unlock();
-        }).subscribe();
+        }).then();
 
       } else {
-        res.bodyToMono(clazz).doOnNext(onSuccess::accept)
+        return res.bodyToMono(clazz).doOnNext(onSuccess::accept)
         .doOnError(e -> {
           call.setOk(false);
           call.setErrMsg(e.getMessage());
@@ -168,18 +174,18 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
           call.setClientEnd(System.nanoTime());
           cond.signal();
           lock.unlock();
-        }).subscribe();
+        }).then();
       }
 
     } else {
       call.setOk(false);
-      res.bodyToMono(String.class).doOnNext(err -> {
+      return res.bodyToMono(String.class).doOnNext(err -> {
         call.setErrMsg("<" + res.statusCode() + "> " + err);
       }).doFinally(t-> {
         call.setClientEnd(System.nanoTime());
         cond.signal();
         lock.unlock();
-      }).subscribe();
+      }).then();
     }
   }
 
@@ -198,13 +204,13 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
     final Lock lock = new ReentrantLock();
     final Condition cond = lock.newCondition();
     lock.lock();
-    final Consumer<ClientResponse> okFunc = res -> manageResponse(res, String.class, HttpStatus.CREATED, str -> customer.setId(str), false, call, lock, cond);
+    final Function<ClientResponse,Mono<Void>> okFunc = res -> manageResponse(res, String.class, HttpStatus.CREATED, str -> customer.setId(str), false, call, lock, cond);
     final Consumer<Throwable> koFunc = e -> manageClientError(e, call, lock, cond);
     call.setClientStart(System.nanoTime());
-    client.mutate().build().post().accept(MediaType.TEXT_PLAIN).contentType(MediaType.APPLICATION_JSON_UTF8)
+    client.mutate().build().post().accept(MediaType.TEXT_PLAIN).contentType(MediaType.APPLICATION_JSON)
     .header("request_seq", Integer.toString(requestSeq)).header("mapper", mapper)
-    .body(BodyInserters.fromObject(customer)).exchange()
-    .doOnNext(okFunc).doOnError(koFunc).subscribe();
+    .body(BodyInserters.fromValue(customer)).exchangeToMono(okFunc)
+    .doOnError(koFunc).subscribe();
     cond.awaitUninterruptibly();
     lock.unlock();
     return call;
@@ -226,12 +232,12 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
     final Lock lock = new ReentrantLock();
     final Condition cond = lock.newCondition();
     lock.lock();
-    final Consumer<ClientResponse> okFunc = res -> this.manageResponse(res, Customer.class, cust -> customers.add(cust), true, call, lock, cond);
+    final Function<ClientResponse,Mono<Void>> okFunc = res -> this.manageResponse(res, Customer.class, cust -> customers.add(cust), true, call, lock, cond);
     final Consumer<Throwable> koFunc = e -> manageClientError(e, call, lock, cond);
     call.setClientStart(System.nanoTime());
-    client.mutate().build().get().accept(MediaType.APPLICATION_STREAM_JSON)
+    client.mutate().build().get().accept(MediaType.APPLICATION_NDJSON)
     .header("request_seq", Integer.toString(requestSeq)).header("mapper", mapper)
-    .exchange().doOnNext(okFunc).doOnError(koFunc).subscribe();
+    .exchangeToMono(okFunc).doOnError(koFunc).subscribe();
     cond.awaitUninterruptibly();
     lock.unlock();
     if(customers.size() != this.customers.size()) {
@@ -255,16 +261,16 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
     final Lock lock = new ReentrantLock();
     final Condition cond = lock.newCondition();
     lock.lock();
-    final Consumer<ClientResponse> okFunc = res -> manageResponse(res, Customer.class, cust -> {
+    final Function<ClientResponse,Mono<Void>> okFunc = res -> manageResponse(res, Customer.class, cust -> {
       if(!cust.getId().equals(customer.getId())) {
         LOG.warn("Customer should have " + customer.getId() + " instead of " + cust.getId());
       }
     }, false, call, lock, cond);
     final Consumer<Throwable> koFunc = e -> manageClientError(e, call, lock, cond);
     call.setClientStart(System.nanoTime());
-    client.mutate().build().get().uri("/{id}", customer.getId()).accept(MediaType.APPLICATION_JSON_UTF8)
+    client.mutate().build().get().uri("/{id}", customer.getId()).accept(MediaType.APPLICATION_JSON)
     .header("request_seq", Integer.toString(requestSeq)).header("mapper", mapper)
-    .exchange().doOnNext(okFunc).doOnError(koFunc).subscribe();
+    .exchangeToMono(okFunc).doOnError(koFunc).subscribe();
     cond.awaitUninterruptibly();
     lock.unlock();
     return call;
@@ -312,11 +318,10 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
     lock.lock();
     // Insert test suite general informations +
     LOG.info("Register a new test suite");
-    statsClient.mutate().build().post().contentType(MediaType.APPLICATION_JSON_UTF8)
-    .body(BodyInserters.fromObject(suite))
-    .exchange().doOnNext(res -> {
-      res.bodyToMono(String.class).doOnNext(str -> {
-        if(res.statusCode() != HttpStatus.CREATED) {
+    statsClient.mutate().build().post().contentType(MediaType.APPLICATION_JSON)
+    .body(BodyInserters.fromValue(suite))
+    .exchangeToMono(res -> res.bodyToMono(String.class).doOnNext(str -> {
+        if(!res.statusCode().isSameCodeAs(HttpStatus.CREATED)) {
           LOG.error("<" + res.statusCode().value() + "> " + str);
         } else {
           suite.setId(str);
@@ -327,8 +332,7 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
         lock.lock();
         cond.signal();
         lock.unlock();
-      }).subscribe();
-    }).doOnError(e -> {
+      })).doOnError(e -> {
       LOG.error(e.getMessage(), e);
     }).subscribe();
     cond.awaitUninterruptibly();
@@ -337,9 +341,9 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
     if(suite.getId() != null) {
       // Insert calls +
       LOG.info("Add calls to testsuite {}", suite.getId());
-      statsClient.mutate().build().post().uri("/{id}/calls", suite.getId()).contentType(MediaType.APPLICATION_STREAM_JSON)
+      statsClient.mutate().build().post().uri("/{id}/calls", suite.getId()).contentType(MediaType.APPLICATION_NDJSON)
       .body(BodyInserters.fromPublisher(Flux.fromIterable(calls), ClientCall.class))
-      .exchange().doOnError(e -> {
+      .retrieve().toBodilessEntity().doOnError(e -> {
         LOG.error("Error while inserting call: " + e.getMessage(), e);
       }).doFinally(t -> {
         lock.lock();
@@ -353,7 +357,7 @@ public class RESTWebfluxClient extends AbstractClientTestSuite<Customer,ClientCa
     }
     // Delete calls cache +
     LOG.info("Purge statistics cache");
-    statsClient.mutate().build().delete().exchange().doFinally(t -> {
+    statsClient.mutate().build().delete().retrieve().toBodilessEntity().doFinally(t -> {
       lock.lock();
       cond.signal();
       lock.unlock();

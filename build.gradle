@@ -1,76 +1,67 @@
-buildscript {
-  ext {
-    springBootVersion = '2.1.7.RELEASE'
-  }
-  repositories {
-    jcenter()
-    mavenCentral()
-  }
-  dependencies {
-    classpath("org.springframework.boot:spring-boot-gradle-plugin:${springBootVersion}")
-  }
+plugins {
+  id 'java'
+  id 'eclipse'
+  id 'idea'
+  id 'org.springframework.boot' version '4.2.0'
+  id 'io.spring.dependency-management' version '1.1.7'
 }
 
-apply plugin: 'java'
-apply plugin: 'eclipse'
-apply plugin: 'idea'
-apply plugin: 'org.springframework.boot'
-apply plugin: 'io.spring.dependency-management'
+group = 'com.github.vlachenal'
+version = '0.1.0'
 
 repositories {
   mavenCentral()
 }
 
-sourceCompatibility = 11
-targetCompatibility = 11
-
-allprojects {
-  sourceCompatibility = 11
-  eclipse.project {
-    natures 'org.eclipse.buildship.core.gradleprojectnature'
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(25)
   }
 }
 
-compileJava {
-  options.compilerArgs += [
-    '-s', projectDir.absolutePath + '/src/thrift.generated/java',
-    '-s', projectDir.absolutePath + '/src/soap.generated/java',
-    '-s', projectDir.absolutePath + '/src/protobuf.generated/java'
-  ]
+eclipse.project {
+  natures 'org.eclipse.buildship.core.gradleprojectnature'
 }
 
 sourceSets {
   main {
     java {
-      srcDir "src/thrift.generated/java"
-      srcDir "src/soap.generated/java"
-      srcDir "src/protobuf.generated/java"
+      srcDir 'src/thrift.generated/java'
+      srcDir 'src/soap.generated/java'
+      srcDir 'src/protobuf.generated/java'
     }
   }
 }
 
-jar {
-  baseName = 'webservices-bench-client'
-  version =  '0.1.0'
+tasks.named('jar') {
+  archiveBaseName = 'webservices-bench-client'
+}
+
+tasks.named('bootJar') {
+  archiveBaseName = 'webservices-bench-client'
 }
 
 dependencies {
-  compile("org.springframework.boot:spring-boot-starter")
-  //compile("org.springframework.boot:spring-boot-starter-webflux")
-  compile("org.springframework:spring-web")
-  compile("org.springframework:spring-webflux")
-  compile("com.fasterxml.jackson.core:jackson-databind")
-  compile("org.apache.thrift:libthrift:0.12.0")
-  compile("org.apache.commons:commons-pool2:2.7.0")
-  compile("org.springframework.ws:spring-ws-core")
+  implementation 'org.springframework.boot:spring-boot-starter'
+  implementation 'org.springframework.boot:spring-boot-starter-restclient'
+  implementation 'org.springframework.boot:spring-boot-starter-webclient'
+  implementation 'org.springframework.boot:spring-boot-starter-jackson'
+  implementation 'org.apache.httpcomponents.client5:httpclient5'
+  implementation 'org.apache.thrift:libthrift:0.25.0'
+  implementation 'org.apache.commons:commons-pool2:2.13.1'
+  // SOAP
+  implementation 'org.springframework.ws:spring-ws-core'
+  implementation 'jakarta.xml.bind:jakarta.xml.bind-api'
+  runtimeOnly 'org.glassfish.jaxb:jaxb-runtime'
   // Protocol buffer
-  compile 'com.google.protobuf:protobuf-java:3.7.0'
-  compile 'com.google.protobuf:protobuf-java-util:3.7.0'
-  // Reactive
-  //compile 'io.projectreactor.ipc:reactor-netty'
-  // JAXB
-  compile "javax.xml.bind:jaxb-api:2.3.0"
-  testCompile("junit:junit")
-  testCompile('org.springframework.boot:spring-boot-starter-test')
-  testCompile 'io.projectreactor:reactor-test'
+  implementation 'com.google.protobuf:protobuf-java:4.37.0'
+  implementation 'com.google.protobuf:protobuf-java-util:4.37.0'
+  // Tests
+  testImplementation 'org.springframework.boot:spring-boot-starter-test'
+  testImplementation 'io.projectreactor:reactor-test'
+  testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+  useJUnitPlatform()
 }
