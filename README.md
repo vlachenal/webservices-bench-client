@@ -24,6 +24,7 @@ To compile project:
          * -n or --nb-calls \<calls\> to define maximum number of simultaneous calls (default to 1). It will execute from 1 to \<calls\> test suite
          * -z or --compression to set HTTP compression
          * -c or --comment to set test suites comment
+         * -P or --protocols \<protocols\> to choose the tested protocols, comma separated (rest, thrift, soap, protobuf, webflux ; default to rest,thrift,soap,protobuf). For example, `-P rest,thrift,protobuf` for a server without SOAP
 
 ## TODO
 By priority order:

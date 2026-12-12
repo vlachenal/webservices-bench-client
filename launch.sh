@@ -10,6 +10,8 @@ OPTIONS:
   -n, --nb-calls	CALLS		the maximum number of simultaneous calls: it will execute from 1 to CALLS runs (default: 1)
   -z, --compression	COMPRESSION	HTTP compression (optional)
   -c, --comment		COMMENT		the test suite comment (optional)
+  -P, --protocols	PROTOCOLS	comma separated protocols to test among rest, thrift, soap, protobuf and webflux
+					(default: rest,thrift,soap,protobuf)
 EOF
 }
 
@@ -19,6 +21,7 @@ nb_thread=1
 compression=""
 comment=""
 mapper=""
+protocols="rest,thrift,soap,protobuf"
 while [[ $# -gt 0 ]]; do
     key="$1"
     case $key in
@@ -58,6 +61,15 @@ while [[ $# -gt 0 ]]; do
 		exit 1
 	    fi
 	    ;;
+	-P|--protocols)
+	    shift
+	    protocols="$1"
+	    if [[ "${protocols}" = "" ]]; then
+		echo "No value for PROTOCOLS"
+		printHelp
+		exit 1
+	    fi
+	    ;;
 	-h|--help)
 	    printHelp
 	    exit 0
@@ -82,6 +94,18 @@ fi
 if [[ "${compression}" = "" ]]; then
     compression="none"
 fi
+IFS=',' read -ra PROTOS <<< "${protocols}"
+for proto in "${PROTOS[@]}"; do
+    case $proto in
+	rest|thrift|soap|protobuf|webflux)
+	    ;;
+	*)
+	    echo "Unknown protocol: ${proto}"
+	    printHelp
+	    exit 1
+	    ;;
+    esac
+done
 # Parse command line arguments -
 
 # Retrieve Java executable +
@@ -103,19 +127,16 @@ if [[ "${java_bin}" = "" ]]; then
 fi
 # Retrieve Java executable -
 
-protocols="rest|thrift|soap|protobuf"
 mappers="manual|dozer|mapstruct"
-while IFS='|' read -ra PROTOS; do
-    for proto in "${PROTOS[@]}"; do
-	while IFS='|' read -ra MAPPERS; do
-	    for mapper in "${MAPPERS[@]}"; do
-		for((i=1;i<$nb_thread;i++)); do
-		    echo "Run test suite for ${proto} with $i simultaneous calls"
-		    $java_bin -jar $jar_path $proto $i $compression "${comment}" $mapper
-		done
+for proto in "${PROTOS[@]}"; do
+    while IFS='|' read -ra MAPPERS; do
+	for mapper in "${MAPPERS[@]}"; do
+	    for((i=1;i<$nb_thread;i++)); do
+		echo "Run test suite for ${proto} with $i simultaneous calls"
+		$java_bin -jar $jar_path $proto $i $compression "${comment}" $mapper
 	    done
-	done <<< "$mappers"
-    done
-done <<< "$protocols"
+	done
+    done <<< "$mappers"
+done
 
 exit 0
